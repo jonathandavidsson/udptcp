@@ -9,9 +9,9 @@ typedef enum{
     MESSAGE
 }msg_type;
 
-struct msg_data{
+typedef struct msg_data{
     msg_type type;
     char ID[MAX_MSG_SIZE];
-}
+};
 
-char parse_message(char *message)
+int parse_message(msg_data *message);
