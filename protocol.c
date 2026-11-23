@@ -1,4 +1,4 @@
-char parse_message(char* message){
+int parse_message(msg_data *message){
     if(memchr(message, '\0', 100) == NULL){
         return -1;
     }
@@ -9,10 +9,10 @@ char parse_message(char* message){
 
     char *new_line = strchr(message, '\n')
     if(new_line == NULL){
-        return -1;
+        return -1;  
     }
 
-
+    
 
 }
 
