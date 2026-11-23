@@ -12,7 +12,7 @@ char parse_message(char* message){
         return -1;
     }
 
-    
+
 
 }
 
