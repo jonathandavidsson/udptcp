@@ -44,6 +44,20 @@ int parse_message(char input[100], msg_data *message){
     return 0;
 }
 
-int pack_message(char *input[100], msg_data *message){
-    
+int pack_message(char *output[100], msg_data *message){
+    if(strchr(message->ID, '\r') != NULL){
+        return -1;
+    }
+
+    switch(message->type){
+        case ELECTION:
+
+        case ELECTION_OVER:
+
+        case MESSAGE:
+
+        default: 
+            return -1;
+    }
+
 }

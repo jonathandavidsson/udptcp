@@ -16,5 +16,5 @@ typedef struct msg_data{
 
 int parse_message(char *input[MAX_MSG_SIZE], msg_data *message);
 
-int pack_message(char *input[MAX_MSG_SIZE], msg_data *message);
+int pack_message(char *output[MAX_MSG_SIZE], msg_data *message);
 #endif
