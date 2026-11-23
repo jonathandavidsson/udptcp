@@ -14,34 +14,28 @@ void perror_exit(char msg[]){
 }
 
 int main(int argc,char *argv[]){
-
-
-    struct sockaddr_in addr = {0};
-    addr.sin_family = AF_INET;
-    
-    int listen_port;
-
     if(argc!=4) {
         fprintf(stderr,"Usage: %s <local_port> <next_host> <next_port>\n",argv[0]);
         exit(EXIT_FAILURE);
     }
+    int listen_port = atoi(argv[1]);
 
-    int server_socket = socekt(AF_INET,SOCK_DGRAM,0);
-
-    struct sockaddr_in server_addr;
+    struct sockaddr_in addr = {0};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = INADDR_ANY;
     addr.sin_port = htons(listen_port);
 
-    if(bind(server_socket, (struct sockaddr*) &addr, sizeof(addr)) < 0){
+    int udp_socket = socket(AF_INET,SOCK_DGRAM,0);
+
+    if(udp_socket < 0){
+        perror_exit("socket()");
+    }
+
+    if(bind(udp_socket, (struct sockaddr*) &addr, sizeof(addr)) < 0){
 		perror_exit("bind()");
 	}
 
-
-    const char *local_port = argv[1];
-    const char *next_host = argv[2];
-    const char *next_port = argv[3];
-
+    
 
 
 
