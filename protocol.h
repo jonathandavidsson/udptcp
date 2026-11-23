@@ -1,5 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
+#ifndef PROTOCOL_H
+#define PROTOCOL_H
 
 #define MAX_MSG_SIZE 100
 
@@ -14,4 +14,7 @@ typedef struct msg_data{
     char ID[MAX_MSG_SIZE];
 };
 
-int parse_message(msg_data *message);
+int parse_message(char *input[MAX_MSG_SIZE], msg_data *message);
+
+int pack_message(char *input[MAX_MSG_SIZE], msg_data *message);
+#endif

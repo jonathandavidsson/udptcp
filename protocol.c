@@ -1,3 +1,7 @@
+#include <stdio.h>
+#include <string.h>
+#include "protocol.h"
+
 int parse_message(char input[100], msg_data *message){
     if(memchr(input, '\0', 100) == NULL){
         return -1;
@@ -27,10 +31,19 @@ int parse_message(char input[100], msg_data *message){
         return -1;
     }
 
+    char *second_new_line = strchr(ID_start, '\n');
+    if(second_new_line == NULL || second_new_line = ID_start){
+        return -1;
+    }
 
+    size_t ID_length = (second_new_line - ID_start);
+    memcpy(message->ID, ID_start, ID_length);
+
+    message->ID[ID_length] = '\0';
+
+    return 0;
 }
 
-
-int main(){
-    return 0;
+int pack_message(char *input[100], msg_data *message){
+    
 }
