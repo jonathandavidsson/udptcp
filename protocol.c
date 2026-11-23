@@ -49,15 +49,25 @@ int pack_message(char *output[100], msg_data *message){
         return -1;
     }
 
+    int written = -1;
+
     switch(message->type){
         case ELECTION:
-
+            written = snprintf(output, 100, "ELECTION\n%s\n", message->ID);
+            break;
         case ELECTION_OVER:
-
+            written = snprintf(output, 100, "ELECTION_OVER\n%s\n", message->ID);
+            break;
         case MESSAGE:
-
+            written = snprintf(output, 100, "MESSAGE\n%s", message->ID);
+            break;
         default: 
             return -1;
     }
 
+    if(written < 0 || written >= 100){
+        return -1;
+    }
+
+    return 0;
 }
