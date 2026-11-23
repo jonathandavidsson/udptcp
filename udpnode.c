@@ -1,12 +1,11 @@
 #define _DEFAULT_SOURCE 1
 #include <stdlib.h>
 #include <stdio.h>
-
+#include <string.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include <unistd.h>
 #include <netdb.h>
 
 
@@ -40,7 +39,7 @@ int main(int argc,char *argv[]){
         fprintf(stderr,"Usage: %s <local_port> <next_host> <next_port>\n",argv[0]);
         exit(EXIT_FAILURE);
     }
-    int listen_port = atoi(argv[1]);
+    int listen_port = strtol(argv[1],NULL,10);
 
     struct sockaddr_in addr = {0};
     addr.sin_family = AF_INET;
@@ -71,6 +70,34 @@ int main(int argc,char *argv[]){
     if(result != 0) {
         fprintf(stderr, "Error getting FQDN: %d\n", result);
         exit(EXIT_FAILURE);
+    }
+
+    char node_id[256];
+    snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
+
+    char buffer[100];
+
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+
+    struct addrinfo *next_info;
+
+    int error = getaddrinfo(argv[2], argv[3], &hints, &next_info);
+
+    if (error != 0) {
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
+        exit(EXIT_FAILURE);
+    }
+
+    while(1){
+        ssize_t n = recvfrom(udp_socket, buffer, sizeof(buffer), 0, (struct sockaddr*)NULL, NULL);
+
+        if (n < 0) {
+            perror_exit("recvfrom()");
+        }
+
+
     }
 
 
