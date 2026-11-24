@@ -60,7 +60,7 @@ void send_message(int udp_socket, char *message, char *next_host, const char *ne
     freeaddrinfo(next_info);
 }
 
-void recieve_message(int udp_socket, char *buffer, size_t buffer_size){
+char *receive_message(int udp_socket, char *buffer, size_t buffer_size){
     struct sockaddr_in sender_addr;
     socklen_t sender_addr_len = sizeof(sender_addr);
 
@@ -72,8 +72,8 @@ void recieve_message(int udp_socket, char *buffer, size_t buffer_size){
     }
 
     buffer[bytes_received] = '\0';
+    return buffer;
 }
-
 
 int main(int argc,char *argv[]){
     if(argc!=4) {
@@ -115,10 +115,30 @@ int main(int argc,char *argv[]){
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
 
-    char buffer[100];
-   
-    while(1){
-        
+    if(participant_info.is_leader == 1 ){
+        //send_message(udp_socket, "ELECTION\n", argv[2], argv[3]);
+        clock_t start_time = clock();
     }
+    
+    while(1){
+        if(participant_info.is_leader == 1){
+
+            //end_time = clock();
+            char buffer[100];
+            recieve_message(udp_socket, buffer, sizeof(buffer));
+            send_message(udp_socket, buffer, argv[2], argv[3]);
+            start_time = clock();
+
+        }else if(participant_info.is_participant == 1 && participant_info.is_leader == 0){
+            char buffer[100];
+            receive_message(udp_socket, buffer, sizeof(buffer));
+            send_message(udp_socket, buffer, argv[2], argv[3]);
+        }
+    }
+
+
+
+
     return EXIT_SUCCESS;
+   
 }

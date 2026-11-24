@@ -8,6 +8,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <netdb.h>
+#include <time.h>
 
 
 typedef struct participant_info{
@@ -15,7 +16,7 @@ typedef struct participant_info{
     int is_leader;
 } participant_info;
 
-void perror_exit(char msg[]){;
+void perror_exit(char msg[]);
 
 int getFQDN(char *fqdn, size_t n);
 
@@ -23,5 +24,5 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port);
 
 void send_message(int udp_socket, char *message, char *next_host, const char *next_port);
 
-void recieve_message(int udp_socket, char *buffer, size_t buffer_size);
+char *receive_message(int udp_socket, char *buffer, size_t buffer_size);
 #endif
