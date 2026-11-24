@@ -13,7 +13,23 @@ int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg
 			strcpy(node_info->highest_seen_ID, in_msg->ID);
 			*out_msg = *in_msg
 			return 1;
+		}else if(cmp > 1){
+			if(node_info->is_participent == 1){
+				return 0;
+			}
+
+			node_info->is_participent = 1;
+			out_msg->type = ELECTION;
+			strcpy(out_msg->ID, node_info->own_ID);
+			return 1;
+		}else{
+			node_info->is_leader == 1;
+			node_info->is_participent == 0;
+			out_msg->type == ELECTION_OVER;
+			strcpy(out_msg->ID, node_info->own_ID);
+			return 1;
 		}
+
 	}
 	if(in_msg->type == ELECTION_OVER){
 
