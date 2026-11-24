@@ -2,6 +2,7 @@
 #include "protocol.h"
 #include "udpnode.h"
 
+
 struct participant_info{
     int is_participant;
     int is_leader;
@@ -47,32 +48,48 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
     return next_info;
 }
 
-void send_message(int udp_socket, char *message, char *next_host, const char *next_port) {
+void send_message(int udp_socket, msg_data message_data, char *next_host, const char *next_port) {
+    char buffer[MAX_MSG_SIZE];
+
+    if(pack_message(buffer, &message_data) < 0) {
+        fprintf(stderr, "Error packing message\n");
+        exit(EXIT_FAILURE);
+    }
+
     struct addrinfo *next_info = get_next_node_info(next_host, next_port);
 
-    ssize_t bytes_sent = sendto(udp_socket, message, strlen(message), 0,
+    ssize_t bytes_sent = sendto(udp_socket, buffer, sizeof(buffer), 0,
                                 next_info->ai_addr, next_info->ai_addrlen);
+
+    freeaddrinfo(next_info);
 
     if (bytes_sent < 0) {
         perror_exit("sendto()");
     }
 
-    freeaddrinfo(next_info);
+    if(bytes_sent != MAX_MSG_SIZE) {
+        fprintf(stderr, "Wrong size on message\n");
+        exit(EXIT_FAILURE);
+    }
 }
 
-char *receive_message(int udp_socket, char *buffer, size_t buffer_size){
+char *receive_message(int udp_socket, msg_data *message){
+    char buffer[MAX_MSG_SIZE];
     struct sockaddr_in sender_addr;
     socklen_t sender_addr_len = sizeof(sender_addr);
 
-    ssize_t bytes_received = recvfrom(udp_socket, buffer, buffer_size - 1, 0,
+    ssize_t bytes_received = recvfrom(udp_socket, buffer, sizeof(buffer), MSG_TRUNC,
                                       (struct sockaddr*)&sender_addr, &sender_addr_len);
 
     if (bytes_received < 0) {
         perror_exit("recvfrom()");
     }
 
-    buffer[bytes_received] = '\0';
-    return buffer;
+    if (bytes_received != MAX_MSG_SIZE) {
+        return -1;
+    }
+
+    return parse_message(buffer, message);
 }
 
 int main(int argc,char *argv[]){
@@ -115,8 +132,12 @@ int main(int argc,char *argv[]){
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
 
+    msg_data message_data;
+    message_data.type = MESSAGE;
+    snprintf(message_data.ID, sizeof(message_data.ID), "%s", node_id);
+
     if(participant_info.is_leader == 1 ){
-        //send_message(udp_socket, "ELECTION\n", argv[2], argv[3]);
+        send_message(udp_socket, message_data, argv[2], argv[3]);
         clock_t start_time = clock();
     }
     
@@ -124,15 +145,15 @@ int main(int argc,char *argv[]){
         if(participant_info.is_leader == 1){
 
             //end_time = clock();
-            char buffer[100];
-            recieve_message(udp_socket, buffer, sizeof(buffer));
-            send_message(udp_socket, buffer, argv[2], argv[3]);
+            msg_data message_data;
+            recieve_message(udp_socket, &message_data);
+            send_message(udp_socket, message_data, argv[2], argv[3]);
             start_time = clock();
 
         }else if(participant_info.is_participant == 1 && participant_info.is_leader == 0){
             char buffer[100];
             receive_message(udp_socket, buffer, sizeof(buffer));
-            send_message(udp_socket, buffer, argv[2], argv[3]);
+            send_message(udp_socket, message_data, argv[2], argv[3]);
         }
     }
 
