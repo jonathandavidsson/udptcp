@@ -1,35 +1,12 @@
 #define _DEFAULT_SOURCE 1
 #include "protocol.h"
 #include "udpnode.h"
+#include "election.h"
 
-
-struct participant_info{
-    int is_participant;
-    int is_leader;
-};
 
 void perror_exit(char msg[]){
 	perror(msg);
 	exit(EXIT_FAILURE);
-}
-
-int getFQDN(char *fqdn, size_t n)
-    {
-    char hostname[256];
-    int r = gethostname(hostname, 256);
-    if (r != 0) {
-    return 1;
-    }
-    struct addrinfo h = {0};
-    h.ai_family = AF_INET;
-    h.ai_socktype = SOCK_STREAM;
-    h.ai_flags = AI_CANONNAME;
-    struct addrinfo *info;
-    if (getaddrinfo(hostname, NULL, &h, &info) != 0) {
-    return 2;
-    }
-    strncpy(fqdn, info->ai_canonname, n);
-    freeaddrinfo(info);return 0;
 }
 
 struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
@@ -121,55 +98,48 @@ int main(int argc,char *argv[]){
 		perror_exit("bind()");
 	}
 
-    char fdqn[256];
-    int result = getFQDN(fdqn, sizeof(fdqn));
+    participant_info node_info;
+    msg_data in_msg;
+    msg_data out_msg;
 
-    if(result != 0) {
-        fprintf(stderr, "Error getting FQDN: %d\n", result);
+    if(initiate_election(&node_info, listen_port, &out_msg) != 0){
+        fprintf(stderr, "Error initiating election\n");
         exit(EXIT_FAILURE);
     }
+
+    send_message(udp_socket, out_msg, argv[1], argv[2]);
 
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
 
-    struct participant_info participant_info;
-
     struct timespec start_time;
     struct timespec end_time;
 
-    msg_data message_data = {0};
-
-    if(participant_info.is_leader == 1 ){
-        message_data.type = MESSAGE;
-        snprintf(message_data.ID, sizeof(message_data.ID), "%s", node_id);
-
-        clock_getTime(CLOCK_MONOTONIC, &start_time);
-    
-        send_message(udp_socket, message_data, argv[2], argv[3]);
-    }
+    long lap_count = 0;
+    double total_time = 0.0;
 
     while (1) {
-        msg_data message_data;
 
         if (receive_message(udp_socket, &message_data) != 0) {
             continue;
         }
 
-        if (message_data.type != MESSAGE) {
-            continue;
+        if(election(&node_info, &in_msg, &out_msg) == 1){
+            if(node_info.is_leader == 1){
+                if(in_msg.type == ELECTION_OVER){
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }else if( in_msg.type == MESSAGE){
+                    clock_gettime(CLOCK_MONOTONIC, &end_time);
+                    double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
+                                          (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
+                    lap_count++;
+                    total_time += elapsed_time;
+                    printf("Time taken for message to circulate: %.6f seconds\n", elapsed_time);
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }
+            }
+            send_message(udp_socket, message_data, argv[2], argv[3]);
         }
-
-        if (participant.is_leader == 1) {
-            clock_gettime(CLOCK_MONOTONIC, &end_time);
-
-            double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
-                              (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
-
-            printf("Time taken for message to circulate: %.6f seconds\n", elapsed_time);
-            clock_gettime(CLOCK_MONOTONIC, &start_time);
-        }
-
-        send_message(udp_socket, message_data, argv[2], argv[3]);
     }
 
     return EXIT_SUCCESS;
