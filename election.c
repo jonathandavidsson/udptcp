@@ -1,19 +1,20 @@
 #include <stdio.h>
 #include <stdlib>
 #include <string.h>
+#include <unistd.h>
+#include <netdb.h>
 #include "protocol.h"
 #include "election.h"
-#include "updnode.h"
 
-int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg){
+int election(participant_info *node_info, msg_data *in_msg, msg_data *out_msg){
 	if(in_msg->type == ELECTION){
 		int cmp = strcmp(in_msg->ID, node_info->own_ID);
 		if(cmp < 0){
 			node_info->is_participent = 1;
 			strcpy(node_info->highest_seen_ID, in_msg->ID);
-			*out_msg = *in_msg
+			*out_msg = *in_msg;
 			return 1;
-		}else if(cmp > 1){
+		}else if(cmp > 0){
 			if(node_info->is_participent == 1){
 				return 0;
 			}
@@ -32,8 +33,10 @@ int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg
 	}
 	if(in_msg->type == ELECTION_OVER){
 		node_info->is_participant = 0;
+		node_info->election_done = 1;
 		if(strcmp(in_msg->ID, node_id->own_ID) == 0){
 			out_msg->type = MESSAGE;
+			strcpy(out_msg->ID, "Message");
 			return 1;
 		}
 		*out_msg = *in_msg;
