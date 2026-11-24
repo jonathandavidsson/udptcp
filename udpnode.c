@@ -1,14 +1,6 @@
 #define _DEFAULT_SOURCE 1
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
-
 #include "protocol.h"
+#include "udpnode.h"
 
 struct participant_info{
     int is_participant;
@@ -66,6 +58,20 @@ void send_message(int udp_socket, char *message, char *next_host, const char *ne
     }
 
     freeaddrinfo(next_info);
+}
+
+void recieve_message(int udp_socket, char *buffer, size_t buffer_size){
+    struct sockaddr_in sender_addr;
+    socklen_t sender_addr_len = sizeof(sender_addr);
+
+    ssize_t bytes_received = recvfrom(udp_socket, buffer, buffer_size - 1, 0,
+                                      (struct sockaddr*)&sender_addr, &sender_addr_len);
+
+    if (bytes_received < 0) {
+        perror_exit("recvfrom()");
+    }
+
+    buffer[bytes_received] = '\0';
 }
 
 
