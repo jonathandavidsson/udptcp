@@ -2,11 +2,18 @@
 #include <stdlib>
 #include <string.h>
 #include "protocol.h"
+#include "election.h"
 #include "updnode.h"
 
 int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg){
 	if(in_msg->type == ELECTION){
-		
+		int cmp = strcmp(in_msg->ID, node_info->own_ID);
+		if(cmp < 0){
+			node_info->is_participent = 1;
+			strcpy(node_info->highest_seen_ID, in_msg->ID);
+			*out_msg = *in_msg
+			return 1;
+		}
 	}
 	if(in_msg->type == ELECTION_OVER){
 
