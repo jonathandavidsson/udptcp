@@ -7,7 +7,6 @@ typedef struct participant_info{
 	char highest_seen_ID[MAX_MSG_SIZE];
     int is_participant;
     int is_leader;
-	int election_done;
 } participant_info;
 
 int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg);

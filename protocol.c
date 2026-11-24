@@ -68,6 +68,6 @@ int pack_message(char *output[100], msg_data *message){
     if(written < 0 || written >= 100){
         return -1;
     }
-
+               
     return 0;
 }

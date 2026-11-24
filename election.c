@@ -23,20 +23,27 @@ int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg
 			strcpy(out_msg->ID, node_info->own_ID);
 			return 1;
 		}else{
-			node_info->is_leader == 1;
-			node_info->is_participent == 0;
-			out_msg->type == ELECTION_OVER;
+			node_info->is_leader = 1;
+			node_info->is_participent = 0;
+			out_msg->type = ELECTION_OVER;
 			strcpy(out_msg->ID, node_info->own_ID);
 			return 1;
 		}
 	}
 	if(in_msg->type == ELECTION_OVER){
-
+		node_info->is_participant = 0;
+		if(strcmp(in_msg->ID, node_id->own_ID) == 0){
+			out_msg->type = MESSAGE;
+			return 1;
+		}
+		*out_msg = *in_msg;
+		return 1;
 	}
 	if(in_msg->type == MESSAGE){
-		
+		*out_msg = *in_msg;
+		return 1;
 	}
-	
+	return 0;
 }
 
 int getFQDN(char *fqdn, size_t n){
