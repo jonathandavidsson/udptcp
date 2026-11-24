@@ -50,7 +50,13 @@ int election(participant_info *node_info, msg_data *in_msg, msg_data *out_msg){
 }
 
 int initiate_election(participant_info *node_info, int local_port, msg_data *first_msg){
+	char fqdn[256];
+	if(getFQDN(fqdn, sizeof(fqdn)) != 0){
+		return -1;
+	}
 
+	snprintf(node_info->own_ID, MAX_MSG_SIZE, "%s,%d", fqdn, local_port);
+	
 }
 
 int getFQDN(char *fqdn, size_t n){
