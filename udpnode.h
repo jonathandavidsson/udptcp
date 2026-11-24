@@ -23,4 +23,5 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port);
 
 void send_message(int udp_socket, char *message, char *next_host, const char *next_port);
 
+void recieve_message(int udp_socket, char *buffer, size_t buffer_size);
 #endif
