@@ -16,7 +16,7 @@ int getFQDN(char *fqdn, size_t n);
 
 struct addrinfo* get_next_node_info(char *next_host, const char *next_port);
 
-void send_message(int udp_socket, char *message, char *next_host, const char *next_port);
+void send_message(int udp_socket, msg_data message_data, char *next_host, const char *next_port);
 
-char *receive_message(int udp_socket, char *buffer, size_t buffer_size);
+int receive_message(int udp_socket, msg_data *message);
 #endif
