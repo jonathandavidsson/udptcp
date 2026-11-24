@@ -73,7 +73,7 @@ void send_message(int udp_socket, msg_data message_data, char *next_host, const 
     }
 }
 
-char *receive_message(int udp_socket, msg_data *message){
+int receive_message(int udp_socket, msg_data *message){
     char buffer[MAX_MSG_SIZE];
     struct sockaddr_in sender_addr;
     socklen_t sender_addr_len = sizeof(sender_addr);
@@ -132,29 +132,44 @@ int main(int argc,char *argv[]){
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
 
-    msg_data message_data;
-    message_data.type = MESSAGE;
-    snprintf(message_data.ID, sizeof(message_data.ID), "%s", node_id);
+    struct participant_info participant_info;
+
+    struct timespec start_time;
+    struct timespec end_time;
+
+    msg_data message_data = {0};
 
     if(participant_info.is_leader == 1 ){
-        send_message(udp_socket, message_data, argv[2], argv[3]);
-        clock_t start_time = clock();
-    }
+        message_data.type = MESSAGE;
+        snprintf(message_data.ID, sizeof(message_data.ID), "%s", node_id);
+
+        clock_getTime(CLOCK_MONOTONIC, &start_time);
     
-    while(1){
-        if(participant_info.is_leader == 1){
+        send_message(udp_socket, message_data, argv[2], argv[3]);
+    }
 
-            //end_time = clock();
-            msg_data message_data;
-            recieve_message(udp_socket, &message_data);
-            send_message(udp_socket, message_data, argv[2], argv[3]);
-            start_time = clock();
+    while (1) {
+        msg_data message_data;
 
-        }else if(participant_info.is_participant == 1 && participant_info.is_leader == 0){
-            char buffer[100];
-            receive_message(udp_socket, buffer, sizeof(buffer));
-            send_message(udp_socket, message_data, argv[2], argv[3]);
+        if (receive_message(udp_socket, &message_data) != 0) {
+            continue;
         }
+
+        if (message_data.type != MESSAGE) {
+            continue;
+        }
+
+        if (participant.is_leader == 1) {
+            clock_gettime(CLOCK_MONOTONIC, &end_time);
+
+            double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
+                              (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
+
+            printf("Time taken for message to circulate: %.6f seconds\n", elapsed_time);
+            clock_gettime(CLOCK_MONOTONIC, &start_time);
+        }
+
+        send_message(udp_socket, message_data, argv[2], argv[3]);
     }
 
 
