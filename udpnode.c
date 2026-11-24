@@ -107,7 +107,7 @@ int main(int argc,char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    send_message(udp_socket, out_msg, argv[1], argv[2]);
+    send_message(udp_socket, out_msg, argv[2], argv[3]);
 
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
