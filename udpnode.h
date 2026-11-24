@@ -10,14 +10,8 @@
 #include <netdb.h>
 #include <time.h>
 
-
-typedef struct participant_info{
-    int is_participant;
-    int is_leader;
-} participant_info;
-
 void perror_exit(char msg[]);
-
+    
 int getFQDN(char *fqdn, size_t n);
 
 struct addrinfo* get_next_node_info(char *next_host, const char *next_port);
