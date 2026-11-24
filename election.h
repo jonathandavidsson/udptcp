@@ -12,4 +12,6 @@ typedef struct participant_info{
 
 int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg);
 
+int getFQDN(char *fqdn, size_t n);
+
 #endif

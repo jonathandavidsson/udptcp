@@ -29,7 +29,6 @@ int elect_leader(participant_info node_info, msg_data *in_msg, msg_data *out_msg
 			strcpy(out_msg->ID, node_info->own_ID);
 			return 1;
 		}
-
 	}
 	if(in_msg->type == ELECTION_OVER){
 
