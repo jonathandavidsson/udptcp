@@ -2,7 +2,7 @@
 #include <string.h>
 #include "protocol.h"
 
-int parse_message(char input[100], msg_data *message){
+int parse_message(char *input[100], msg_data *message){
     if(memchr(input, '\0', 100) == NULL){
         return -1;
     }
@@ -11,7 +11,7 @@ int parse_message(char input[100], msg_data *message){
         return -1;
     }
 
-    char *new_line = strchr(input, '\n')
+    char *new_line = strchr(input, '\n');
     if(new_line == NULL){
         return -1;  
     }
@@ -19,11 +19,11 @@ int parse_message(char input[100], msg_data *message){
     size_t type_length = (size_t)(new_line - input);
     char *ID_start = new_line + 1;
 
-    if(type_length == 8 && stringcmp(input, 'ELECTION', 8) == 0){
+    if(type_length == 8 && strcmp(input, 'ELECTION', 8) == 0){
         message->type = ELECTION;
-    }else if(type_length == 13 && stringcmp(input, 'ELECTION_OVER', 13) == 0){
+    }else if(type_length == 13 && strcmp(input, 'ELECTION_OVER', 13) == 0){
         message->type = ELECTION_OVER;
-    }else if(type_length == 7 && stringcmp(input, 'MESSAGE', 7) == 0){
+    }else if(type_length == 7 && strcmp(input, 'MESSAGE', 7) == 0){
         message->type = MESSAGE;
         strncpy(message->ID, ID_start);
         return 0;
@@ -32,7 +32,7 @@ int parse_message(char input[100], msg_data *message){
     }
 
     char *second_new_line = strchr(ID_start, '\n');
-    if(second_new_line == NULL || second_new_line = ID_start){
+    if(second_new_line == NULL || second_new_line == ID_start){
         return -1;
     }
 
@@ -53,13 +53,13 @@ int pack_message(char *output[100], msg_data *message){
 
     switch(message->type){
         case ELECTION:
-            written = snprintf(output, 100, "ELECTION\n%s\n", message->ID);
+            written = snprintf(&output, 100, "ELECTION\n%s\n", message->ID);
             break;
         case ELECTION_OVER:
-            written = snprintf(output, 100, "ELECTION_OVER\n%s\n", message->ID);
+            written = snprintf(&output, 100, "ELECTION_OVER\n%s\n", message->ID);
             break;
         case MESSAGE:
-            written = snprintf(output, 100, "MESSAGE\n%s", message->ID);
+            written = snprintf(&output, 100, "MESSAGE\n%s", message->ID);
             break;
         default: 
             return -1;
