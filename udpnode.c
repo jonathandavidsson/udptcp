@@ -10,10 +10,16 @@
 
 #include "protocol.h"
 
+struct participant_info{
+    int is_participant;
+    int is_leader;
+};
+
 void perror_exit(char msg[]){
 	perror(msg);
 	exit(EXIT_FAILURE);
 }
+
 int getFQDN(char *fqdn, size_t n)
     {
     char hostname[256];
@@ -49,15 +55,17 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
     return next_info;
 }
 
-void send_election_message(int udp_socket, struct addrinfo *next_info, const char *node_id) {
-    char election_message[100];
-    int length = snprintf(election_message, sizeof(election_message), "ELECTION\n%s\n", node_id);
-    sendto(udp_socket, election_message, length, 0, next_info->ai_addr, next_info->ai_addrlen);
-}
+void send_message(int udp_socket, char *message, char *next_host, const char *next_port) {
+    struct addrinfo *next_info = get_next_node_info(next_host, next_port);
 
-void recieve_election_message(int udp_socket, char *buffer, size_t buffer_size, struct sockaddr_in *sender_addr) {
-    
-   
+    ssize_t bytes_sent = sendto(udp_socket, message, strlen(message), 0,
+                                next_info->ai_addr, next_info->ai_addrlen);
+
+    if (bytes_sent < 0) {
+        perror_exit("sendto()");
+    }
+
+    freeaddrinfo(next_info);
 }
 
 
@@ -104,14 +112,7 @@ int main(int argc,char *argv[]){
     char buffer[100];
    
     while(1){
-        ssize_t n = recvfrom(udp_socket, buffer, sizeof(buffer), 0, (struct sockaddr*)NULL, NULL);
-
-        if (n < 0) {
-            perror_exit("recvfrom()");
-        }
-
-        struct addrinfo *next_info = get_next_node_info(argv[2], argv[3]);
+        
     }
-
     return EXIT_SUCCESS;
 }
