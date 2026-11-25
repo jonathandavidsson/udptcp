@@ -3,7 +3,6 @@
 #include "udpnode.h"
 #include "election.h"
 
-
 void perror_exit(char msg[]){
 	perror(msg);
 	exit(EXIT_FAILURE);
@@ -141,7 +140,5 @@ int main(int argc,char *argv[]){
             send_message(udp_socket, message_data, argv[2], argv[3]);
         }
     }
-
     return EXIT_SUCCESS;
-   
 }
