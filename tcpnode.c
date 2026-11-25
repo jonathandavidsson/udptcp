@@ -1,8 +1,8 @@
 
 #define _DEFAULT_SOURCE 1
 #include "protocol.h"
-#include <tcpnode.h>
-#include <election.h>
+#include "tcpnode.h"
+#include "election.h"
 
 void perror_exit(char msg[]){
 	perror(msg);

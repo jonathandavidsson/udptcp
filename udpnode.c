@@ -138,5 +138,6 @@ int main(int argc,char *argv[]){
             send_message(udp_socket, out_msg, argv[2], argv[3]);
         }
     }
+    close(udp_socket);
     return EXIT_SUCCESS;
 }
