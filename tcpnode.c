@@ -1,6 +1,6 @@
 
 #define _DEFAULT_SOURCE 1
-#include <protocol.h>
+#include "protocol.h"
 #include <tcpnode.h>
 #include <election.h>
 
@@ -29,23 +29,26 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
 int connect_to_next_node(char *next_host, const char *next_port){
     struct addrinfo *next_info = get_next_node_info(next_host, next_port);
 
-    int send_socket = socket(AF_INET, SOCK_STREAM, 0);
+    int send_socket;
 
-    if (send_socket < 0) {
-        perror_exit("socket()");
+    while (1){
+        send_socket = socket(AF_INET, SOCK_STREAM, 0);
+
+        if(send_socket < 0){
+            perror_exit("socket()");
+        }
+        if(connect(send_socket, next_info->ai_addr, next_info->ai_addrlen) ==0){
+            break;
+        }
+        close(send_socket);
+        usleep(200000);
     }
-
-    if(connect(send_socket, next_info->ai_addr, next_info->ai_addrlen) < 0 ){
-        perror_exit("connect()");
-
-    }
-
     freeaddrinfo(next_info);
 
     return send_socket;
 }
 
-int send_message(int send_socket, msg_data message_data){
+void send_message(int send_socket, msg_data message_data){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -68,6 +71,27 @@ int send_message(int send_socket, msg_data message_data){
         total_sent +=bytes_sent;
 
    }
+
+}
+
+int receive_message(int recieve_socket, msg_data *message){
+    char buffer[MAX_MSG_SIZE];
+
+    size_t total_recieved = 0;
+
+    while(total_recieved < MAX_MSG_SIZE){
+        ssize_t bytes_recieved = recv(recieve_socket, buffer + total_recieved, MAX_MSG_SIZE - total_recieved, 0);
+    
+    if(bytes_recieved < 0 ){
+        perror_exit("recv()");
+    }
+    if(bytes_recieved == 0){
+        fprintf(stderr, "Connection closed\n");
+        return -1;
+    }
+    total_recieved += bytes_recieved;
+    }   
+    return parse_message(buffer, message);
 
 }
 
@@ -113,15 +137,15 @@ int main(int argc, char *argv[]){
     }
 
     participant_info node_info;
-    msg_data in_out;
+    msg_data in_msg;
     msg_data out_msg;
 
     if(initiate_election(&node_info, listen_port, &out_msg) != 0){
-        printf(stderr, "Error initiating election\n");
-        ecit(EXIT_FAILURE);
+        fprintf(stderr, "Error initiating election\n");
+        exit(EXIT_FAILURE);
     }
 
-    int send_socket = connect_to_next_node(argv[1], argv[2]);
+    int send_socket = connect_to_next_node(argv[2], argv[3]);
     send_message(send_socket, out_msg);
 
     struct timespec start_time;
