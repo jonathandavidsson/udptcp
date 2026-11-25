@@ -151,7 +151,7 @@ int main(int argc, char *argv[]){
 
     while (1) {
 
-        if (receive_message(tcp_listening_socket, &in_msg) != 0) {
+        if (receive_message(recieve_socket, &in_msg) != 0) {
             continue;
         }
 
