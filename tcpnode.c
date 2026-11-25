@@ -43,6 +43,31 @@ int connect_to_next_node(char *next_host, const char *next_port){
     freeaddrinfo(next_info);
 
     return send_socket;
+}
+
+void send_message(int send_socket, msg_data message_data){
+    char buffer[MAX_MSG_SIZE];
+
+    if(pack_message(buffer, &message_data) < 0){
+        fprintf(stderr, "Error packing message\n");
+        exit(EXIT_FAILURE);
+    }
+
+   size_t total_sent = 0;
+
+   while(total_sent < MAX_MSG_SIZE){
+        ssize_t bytes_sent = send(send_socket, buffer + total_sent, MAX_MSG_SIZE - total_sent, 0);
+        if(bytes_sent < 0){
+            perror_exit("send()");
+        }
+        if(bytes_sent == 0){
+            fprintf(stderr, "no_bytes_sent");
+            exit(EXIT_FAILURE);
+        }
+
+        total_sent +=bytes_sent;
+
+   }
 
 }
 
