@@ -126,15 +126,11 @@ int main(int argc, char *argv[]){
         perror_exit("bind()");
     }
 
-    if (listen(tcp_listening_socket, 1) < 0) {
-        perror_exit("listen()");
-    }
+    listen(tcp_listening_socket, 1);
 
-    int receive_socket = accept(tcp_listening_socket,
-                                NULL, NULL);
-    if (receive_socket < 0) {
-        perror_exit("accept()");
-    }
+    int send_socket = connect_to_next_node(argv[2], argv[3]);
+
+    int recieve_socket = accept(tcp_listening_socket, NULL,NULL);
 
     participant_info node_info;
     msg_data in_msg;
