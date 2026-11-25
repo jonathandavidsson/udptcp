@@ -1,13 +1,92 @@
+
+#define _DEFAULT_SOURCE 1
 #include <protocol.h>
 #include <tcpnode.h>
 #include <election.h>
 
-git a
+void perror_exit(char msg[]){
+	perror(msg);
+	exit(EXIT_FAILURE);
+}
+
+struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+
+    struct addrinfo *next_info;
+
+    int error = getaddrinfo(next_host, next_port, &hints, &next_info);
+
+    if (error != 0) {
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
+        exit(EXIT_FAILURE);
+    }
+    return next_info;
+}
+
+
+int connect_to_next_node(char *next_host, const char *next_port){
+    struct addrinfo *next_info = get_next_node_info(next_host, next_port);
+
+    int send_socket = socket(AF_INET, SOCK_STREAM, 0);
+
+    if (send_socket < 0) {
+        perror_exit("socket()");
+    }
+
+    if(connect(send_socket, next_info->ai_addr, next_info->ai_addrlen) < 0 ){
+        perror_exit("connect()");
+
+    }
+
+    freeaddrinfo(next_info);
+
+    return send_socket;
+
+}
+
+
 int main(int argc, char *argv[]){
     if(argc!=4) {
         fprintf(stderr, "Usage %s <local_port> <next_host> <next_port>\n", argv[0]);
         exit(EXIT_FAILURE);
     }
+
+    int listen_port = atoi(argv[1]);
+
+    struct sockaddr_in addr = {0};
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = INADDR_ANY;
+    addr.sin_port = htons(listen_port);
+
+    int tcp_listening_socket = socket(AF_INET, SOCK_STREAM, 0);
+
+    if(tcp_listening_socket < 0 ){
+        perror_exit("listening_socket()");
+    }
+
+    /* server_fd är fildeskriptorn som returnerades från anropet till funktionen socket */
+    int reuseaddr=1;
+    if (setsockopt(tcp_listening_socket, SOL_SOCKET, SO_REUSEADDR, &reuseaddr,
+    sizeof(reuseaddr))==-1) {
+    perror("Server Socket: ");
+    }
+
+    if(bind(tcp_listening_socket, (struct sockaddr*) &addr, sizeof(addr))){
+        perror_exit("bind()");
+    }
+
+    if (listen(tcp_listening_socket, 1) < 0) {
+        perror_exit("listen()");
+    }
+
+    int receive_socket = accept(tcp_listening_socket,
+                                NULL, NULL);
+    if (receive_socket < 0) {
+        perror_exit("accept()");
+    }
+
 
 
     return 0;
