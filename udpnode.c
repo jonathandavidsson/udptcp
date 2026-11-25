@@ -108,13 +108,6 @@ int main(int argc,char *argv[]){
 
     send_message(udp_socket, out_msg, argv[2], argv[3]);
 
-
-    char fdqn[256];
-    if(getFQDN(fdqn, sizeof(fdqn)) != 0){
-
-    char node_id[256];
-    snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
-
     struct timespec start_time;
     struct timespec end_time;
 
@@ -124,7 +117,7 @@ int main(int argc,char *argv[]){
     while (1) {
         msg_data message_data;
 
-        if (receive_message(udp_socket, &message_data) != 0) {
+        if (receive_message(udp_socket, &in_msg) != 0) {
             continue;
         }
 
@@ -138,11 +131,12 @@ int main(int argc,char *argv[]){
                                           (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
                     lap_count++;
                     total_time += elapsed_time;
-                    printf("Time taken for message to circulate: %.6f seconds\n", elapsed_time);
+                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s", 
+                            elapsed_time, lap_count, total_time/lap_count);
                     clock_gettime(CLOCK_MONOTONIC, &start_time);
                 }
             }
-            send_message(udp_socket, message_data, argv[2], argv[3]);
+            send_message(udp_socket, &out_msg, argv[2], argv[3]);
         }
     }
     return EXIT_SUCCESS;
