@@ -141,7 +141,6 @@ int main(int argc, char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    int send_socket = connect_to_next_node(argv[2], argv[3]);
     send_message(send_socket, out_msg);
 
     struct timespec start_time;
@@ -150,11 +149,29 @@ int main(int argc, char *argv[]){
     long lap_count = 0;
     double total_time = 0.0;
 
-    while(1){
+    while (1) {
 
-        if()
+        if (receive_message(tcp_listening_socket, &in_msg) != 0) {
+            continue;
+        }
 
-
+        if(election(&node_info, &in_msg, &out_msg) == 1){
+            if(node_info.is_leader == 1){
+                if(in_msg.type == ELECTION_OVER){
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }else if( in_msg.type == MESSAGE){
+                    clock_gettime(CLOCK_MONOTONIC, &end_time);
+                    double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
+                                          (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
+                    lap_count++;
+                    total_time += elapsed_time;
+                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s\n", 
+                            elapsed_time, lap_count, total_time/lap_count);
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }
+            }
+            send_message(send_socket, out_msg);
+        }
     }
 
 
