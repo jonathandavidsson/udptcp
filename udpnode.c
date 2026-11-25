@@ -108,6 +108,10 @@ int main(int argc,char *argv[]){
 
     send_message(udp_socket, out_msg, argv[2], argv[3]);
 
+
+    char fdqn[256];
+    if(getFQDN(fdqn, sizeof(fdqn)) != 0){
+
     char node_id[256];
     snprintf(node_id, sizeof(node_id), "%s,%d", fdqn, listen_port);
 
@@ -118,6 +122,7 @@ int main(int argc,char *argv[]){
     double total_time = 0.0;
 
     while (1) {
+        msg_data message_data;
 
         if (receive_message(udp_socket, &message_data) != 0) {
             continue;
