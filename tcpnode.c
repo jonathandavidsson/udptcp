@@ -45,7 +45,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
     return send_socket;
 }
 
-void send_message(int send_socket, msg_data message_data){
+int send_message(int send_socket, msg_data message_data){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -110,6 +110,31 @@ int main(int argc, char *argv[]){
                                 NULL, NULL);
     if (receive_socket < 0) {
         perror_exit("accept()");
+    }
+
+    participant_info node_info;
+    msg_data in_out;
+    msg_data out_msg;
+
+    if(initiate_election(&node_info, listen_port, &out_msg) != 0){
+        printf(stderr, "Error initiating election\n");
+        ecit(EXIT_FAILURE);
+    }
+
+    int send_socket = connect_to_next_node(argv[1], argv[2]);
+    send_message(send_socket, out_msg);
+
+    struct timespec start_time;
+    struct timespec end_time;
+
+    long lap_count = 0;
+    double total_time = 0.0;
+
+    while(1){
+
+        if()
+
+
     }
 
 
