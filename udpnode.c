@@ -115,7 +115,6 @@ int main(int argc,char *argv[]){
     double total_time = 0.0;
 
     while (1) {
-        msg_data message_data;
 
         if (receive_message(udp_socket, &in_msg) != 0) {
             continue;
@@ -131,12 +130,12 @@ int main(int argc,char *argv[]){
                                           (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
                     lap_count++;
                     total_time += elapsed_time;
-                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s", 
+                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s\n", 
                             elapsed_time, lap_count, total_time/lap_count);
                     clock_gettime(CLOCK_MONOTONIC, &start_time);
                 }
             }
-            send_message(udp_socket, &out_msg, argv[2], argv[3]);
+            send_message(udp_socket, out_msg, argv[2], argv[3]);
         }
     }
     return EXIT_SUCCESS;
