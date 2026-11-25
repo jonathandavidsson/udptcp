@@ -152,7 +152,7 @@ int main(int argc, char *argv[]){
     while (1) {
 
         if (receive_message(recieve_socket, &in_msg) != 0) {
-            continue;
+            break;
         }
 
         if(election(&node_info, &in_msg, &out_msg) == 1){
@@ -174,7 +174,8 @@ int main(int argc, char *argv[]){
         }
     }
 
+    close(send_socket);
+    close(recieve_socket);
 
-
-    return 0;
+    return EXIT_SUCCESS;
 }
