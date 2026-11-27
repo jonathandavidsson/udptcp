@@ -3,6 +3,7 @@
 #include "protocol.h"
 #include "tcpnode.h"
 #include "election.h"
+#include "queue.h"
 
 void perror_exit(char msg[]){
 	perror(msg);
@@ -48,7 +49,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
     return send_socket;
 }
 
-void *send_message(int send_socket, msg_data message_data, void *thread){
+void *send_message(int send_socket, msg_data message_data){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -74,7 +75,7 @@ void *send_message(int send_socket, msg_data message_data, void *thread){
 
 }
 
-void *receive_message(int recieve_socket, msg_data *message, void* thread){
+void *receive_message(int recieve_socket, msg_data *message){
     char buffer[MAX_MSG_SIZE];
 
     size_t total_recieved = 0;
