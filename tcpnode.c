@@ -49,7 +49,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
     return send_socket;
 }
 
-void *send_message(int send_socket, msg_data message_data){
+/*void *send_message(int send_socket, msg_data message_data){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -94,7 +94,16 @@ void *receive_message(int recieve_socket, msg_data *message){
     }   
     return parse_message(buffer, message);
 }
+*/
 
+
+void *send_message_thread_func(int send_socket, msg_data message_data, Queue *q, void *arg){
+
+}
+
+void *recieve_message_thread_func(int recieve_socket, msg_data *message, Queue *q, void *arg){
+    char buffer
+}
 
 int main(int argc, char *argv[]){
     if(argc!=4) {
@@ -141,10 +150,6 @@ int main(int argc, char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    pthread_t send_thread;
-    pthread_t recieve_thread;
-
-    pthread_create(&send_thread, NULL, send_message, NULL);
 
     struct timespec start_time;
     struct timespec end_time;
@@ -152,7 +157,6 @@ int main(int argc, char *argv[]){
     long lap_count = 0;
     double total_time = 0.0;
 
-    pthread_create(&recieve_thread, NULL, receive_message, NULL);
 
     while (1) {
 
