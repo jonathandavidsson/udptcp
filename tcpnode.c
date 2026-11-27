@@ -48,7 +48,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
     return send_socket;
 }
 
-void send_message(int send_socket, msg_data message_data){
+void *send_message(int send_socket, msg_data message_data, void *thread){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -74,7 +74,7 @@ void send_message(int send_socket, msg_data message_data){
 
 }
 
-int receive_message(int recieve_socket, msg_data *message){
+void *receive_message(int recieve_socket, msg_data *message, void* thread){
     char buffer[MAX_MSG_SIZE];
 
     size_t total_recieved = 0;
@@ -92,7 +92,6 @@ int receive_message(int recieve_socket, msg_data *message){
     total_recieved += bytes_recieved;
     }   
     return parse_message(buffer, message);
-
 }
 
 
@@ -141,13 +140,18 @@ int main(int argc, char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    send_message(send_socket, out_msg);
+    pthread_t send_thread;
+    pthread_t recieve_thread;
+
+    pthread_create(&send_thread, NULL, send_message, NULL);
 
     struct timespec start_time;
     struct timespec end_time;
 
     long lap_count = 0;
     double total_time = 0.0;
+
+    pthread_create(&recieve_thread, NULL, receive_message, NULL);
 
     while (1) {
 
