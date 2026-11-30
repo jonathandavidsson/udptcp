@@ -24,7 +24,7 @@ struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
     return next_info;
 }
 
-void send_message(int udp_socket, msg_data message_data, participant_info node) {
+void send_message(int udp_socket, msg_data message_data, struct addrinfo *next_node) {
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0) {
@@ -33,7 +33,7 @@ void send_message(int udp_socket, msg_data message_data, participant_info node) 
     }
 
     ssize_t bytes_sent = sendto(udp_socket, buffer, sizeof(buffer), 0,
-                                node.next_node->ai_addr, node.next_node->ai_addrlen);
+                                next_node->ai_addr, next_node->ai_addrlen);
 
 
     if (bytes_sent < 0) {
@@ -95,7 +95,8 @@ int main(int argc,char *argv[]){
 	}
 
     participant_info node_info;
-    node_info.next_node = get_next_node_info(argv[2], argv[3]);
+    //node_info.next_node = get_next_node_info(argv[2], argv[3]);
+    struct addrinfo *nextNode = get_next_node_info(argv[2], argv[3]);
     msg_data in_msg;
     msg_data out_msg;
 
@@ -104,7 +105,7 @@ int main(int argc,char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    send_message(udp_socket, out_msg, node_info);
+    send_message(udp_socket, out_msg, nextNode);
 
     struct timespec start_time;
     struct timespec end_time;
@@ -133,10 +134,10 @@ int main(int argc,char *argv[]){
                     clock_gettime(CLOCK_MONOTONIC, &start_time);
                 }
             }
-            send_message(udp_socket, out_msg, node_info);
+            send_message(udp_socket, out_msg, nextNode);
         }
     }
     close(udp_socket);
-    freeaddrinfo(node_info.next_node);
+    freeaddrinfo(nextNode);
     return EXIT_SUCCESS;
 }
