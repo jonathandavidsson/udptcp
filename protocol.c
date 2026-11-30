@@ -45,6 +45,8 @@ int parse_message(char input[100], msg_data *message){
 }
 
 int pack_message(char output[100], msg_data *message){
+    memset(output, 0, MAX_MSG_SIZE);
+    
     if(strchr(message->ID, '\r') != NULL){
         return -1;
     }
