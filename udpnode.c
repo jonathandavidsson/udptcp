@@ -8,7 +8,23 @@ void perror_exit(char msg[]){
 	exit(EXIT_FAILURE);
 }
 
-void send_message(int udp_socket, msg_data message_data, addrinfo &next_node) {
+struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+
+    struct addrinfo *next_info;
+
+    int error = getaddrinfo(next_host, next_port, &hints, &next_info);
+
+    if (error != 0) {
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
+        exit(EXIT_FAILURE);
+    }
+    return next_info;
+}
+
+void send_message(int udp_socket, msg_data message_data, participant_info node) {
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0) {
@@ -17,9 +33,8 @@ void send_message(int udp_socket, msg_data message_data, addrinfo &next_node) {
     }
 
     ssize_t bytes_sent = sendto(udp_socket, buffer, sizeof(buffer), 0,
-                                next_node->ai_addr, next_node->ai_addrlen);
+                                node.next_node->ai_addr, node.next_node->ai_addrlen);
 
-    freeaddrinfo(next_node);
 
     if (bytes_sent < 0) {
         perror_exit("sendto()");
@@ -80,21 +95,7 @@ int main(int argc,char *argv[]){
 	}
 
     participant_info node_info;
-
-    struct addrinfo *next_node1;
-    struct addrinfo hints = {0};
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_DGRAM;
-
-
-    int error = getaddrinfo(argv[1], argv[2], &hints, &next_node1);
-    if (error != 0) {
-        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
-        exit(EXIT_FAILURE);
-    }
-
-    node_info->next_node = next_node1;
-
+    node_info.next_node = get_next_node_info(argv[2], argv[3]);
     msg_data in_msg;
     msg_data out_msg;
 
@@ -103,7 +104,7 @@ int main(int argc,char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    send_message(udp_socket, out_msg, node_info->next_node);
+    send_message(udp_socket, out_msg, node_info);
 
     struct timespec start_time;
     struct timespec end_time;
@@ -132,9 +133,10 @@ int main(int argc,char *argv[]){
                     clock_gettime(CLOCK_MONOTONIC, &start_time);
                 }
             }
-            send_message(udp_socket, out_msg, node_info->next_node);
+            send_message(udp_socket, out_msg, node_info);
         }
     }
     close(udp_socket);
+    freeaddrinfo(node_info.next_node);
     return EXIT_SUCCESS;
 }
