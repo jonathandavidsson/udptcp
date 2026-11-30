@@ -5,6 +5,7 @@
 #include "election.h"
 #include "queue.h"
 
+
 void perror_exit(char msg[]){
 	perror(msg);
 	exit(EXIT_FAILURE);
@@ -49,7 +50,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
     return send_socket;
 }
 
-/*void *send_message(int send_socket, msg_data message_data){
+void send_message(int send_socket, msg_data message_data){
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0){
@@ -75,7 +76,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
 
 }
 
-void *receive_message(int recieve_socket, msg_data *message){
+int receive_message(int recieve_socket, msg_data *message){
     char buffer[MAX_MSG_SIZE];
 
     size_t total_recieved = 0;
@@ -94,15 +95,61 @@ void *receive_message(int recieve_socket, msg_data *message){
     }   
     return parse_message(buffer, message);
 }
-*/
 
 
-void *send_message_thread_func(int send_socket, msg_data message_data, Queue *q, void *arg){
+
+void *send_message_thread_func(void *arg){
+    thread_args *args = arg;
+
+    while(1){
+        msg_data message = dequeue(args->q);
+
+        send_message(args->socket, message);
+    }
+
+    return NULL;
 
 }
 
-void *recieve_message_thread_func(int recieve_socket, msg_data *message, Queue *q, void *arg){
-    char buffer
+void *recieve_message_thread_func(void *arg){
+    thread_args *args = arg;
+
+    msg_data in_msg;
+    msg_data out_msg;
+
+    struct timespec start_time;
+    struct timespec end_time;
+
+    long lap_count = 0;
+    double total_time = 0.0;
+
+    while(1){
+        if(receive_message(args->socket, &in_msg) != 0){
+            break;
+        }
+
+        if(election(args->node_info, &in_msg, &out_msg) == 1){
+
+            if(args->node_info->is_leader == 1){
+                if(in_msg.type == ELECTION_OVER){
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }else if( in_msg.type == MESSAGE){
+                    clock_gettime(CLOCK_MONOTONIC, &end_time);
+                    double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
+                                          (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
+                    lap_count++;
+                    total_time += elapsed_time;
+                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s\n", 
+                            elapsed_time, lap_count, total_time/lap_count);
+                    clock_gettime(CLOCK_MONOTONIC, &start_time);
+                }
+            }
+
+            enqueue(args->q, out_msg);
+        }
+    }
+
+    return NULL;
 }
 
 int main(int argc, char *argv[]){
@@ -141,47 +188,46 @@ int main(int argc, char *argv[]){
 
     int recieve_socket = accept(tcp_listening_socket, NULL,NULL);
 
+    close(tcp_listening_socket);
+
     participant_info node_info;
-    msg_data in_msg;
     msg_data out_msg;
+
+    Queue q;
+    initialize_queue(&q);
 
     if(initiate_election(&node_info, listen_port, &out_msg) != 0){
         fprintf(stderr, "Error initiating election\n");
         exit(EXIT_FAILURE);
     }
 
+    enqueue(&q, out_msg);
 
-    struct timespec start_time;
-    struct timespec end_time;
+    pthread_t sender;
+    pthread_t receiver;
 
-    long lap_count = 0;
-    double total_time = 0.0;
+    thread_args sender_args = {
+        .socket = send_socket,
+        .q = &q,
+        .node_info = &node_info
+    };
 
+    thread_args receiver_args = {
+        .socket = recieve_socket,
+        .q = &q,
+        .node_info = &node_info
+    };
 
-    while (1) {
+    pthread_create(&sender, NULL,
+               send_message_thread_func, &sender_args);
 
-        if (receive_message(recieve_socket, &in_msg) != 0) {
-            break;
-        }
+    pthread_create(&receiver, NULL,
+                recieve_message_thread_func, &receiver_args);
 
-        if(election(&node_info, &in_msg, &out_msg) == 1){
-            if(node_info.is_leader == 1){
-                if(in_msg.type == ELECTION_OVER){
-                    clock_gettime(CLOCK_MONOTONIC, &start_time);
-                }else if( in_msg.type == MESSAGE){
-                    clock_gettime(CLOCK_MONOTONIC, &end_time);
-                    double elapsed_time = (double)(end_time.tv_sec - start_time.tv_sec) +
-                                          (double)(end_time.tv_nsec - start_time.tv_nsec) / 1e9;
-                    lap_count++;
-                    total_time += elapsed_time;
-                    printf("Time taken for message to circulate: %.6f seconds\nNumber of laps: %ld\n Avg: %.6f s\n", 
-                            elapsed_time, lap_count, total_time/lap_count);
-                    clock_gettime(CLOCK_MONOTONIC, &start_time);
-                }
-            }
-            send_message(send_socket, out_msg);
-        }
-    }
+    pthread_join(sender, NULL);
+    pthread_join(receiver, NULL);
+
+    destroy_queue(&q);
 
     close(send_socket);
     close(recieve_socket);

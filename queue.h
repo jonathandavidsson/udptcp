@@ -1,23 +1,26 @@
-#include <stdbool.h>
-#include <stdio.h>
+#ifndef QUEUE_H
+#define QUEUE_H
+
+#include <pthread.h>
 #include "protocol.h"
-#define MAXSIZE 100
-typedef struct{
-    msg_data items[MAXSIZE];
-    int front;
-    int rear;
+#include <stdbool.h>
+#include "election.h"
+
+#define QUEUE_SIZE 100
+
+typedef struct {
+    msg_data items[QUEUE_SIZE];
+    int count;
+
+    pthread_mutex_t mutex;
+    pthread_cond_t not_empty;
+    pthread_cond_t not_full;
+
 } Queue;
 
 void initialize_queue(Queue *q);
-
+void enqueue(Queue *q, msg_data message);
 msg_data dequeue(Queue *q);
-
-void enqueue(Queue *q, msg_data *message);
-
 void destroy_queue(Queue *q);
 
-bool isEmpty(Queue *q);
-
-msg_data peek(Queue *q);
-
-
+#endif
