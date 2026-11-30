@@ -5,6 +5,7 @@
 typedef struct participant_info{
 	char own_ID[MAX_MSG_SIZE];
 	char highest_seen_ID[MAX_MSG_SIZE];
+	struct addrinfo *next_node;
     int is_participant;
     int is_leader;
 	int election_done;
