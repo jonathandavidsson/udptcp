@@ -18,5 +18,3 @@ queue.o: queue.c queue.h protocol.h
 
 clean: 
 	rm -f *.o udpnode tcpnode
-
-.PHONY: all clean
