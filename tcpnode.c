@@ -43,7 +43,7 @@ int connect_to_next_node(char *next_host, const char *next_port){
             break;
         }
         close(send_socket);
-        usleep(200000);
+        sleep(0.02);
     }
     freeaddrinfo(next_info);
 

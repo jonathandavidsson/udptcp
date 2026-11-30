@@ -8,23 +8,7 @@ void perror_exit(char msg[]){
 	exit(EXIT_FAILURE);
 }
 
-struct addrinfo* get_next_node_info(char *next_host, const char *next_port) {
-    struct addrinfo hints = {0};
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_DGRAM;
-
-    struct addrinfo *next_info;
-
-    int error = getaddrinfo(next_host, next_port, &hints, &next_info);
-
-    if (error != 0) {
-        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
-        exit(EXIT_FAILURE);
-    }
-    return next_info;
-}
-
-void send_message(int udp_socket, msg_data message_data, char *next_host, const char *next_port) {
+void send_message(int udp_socket, msg_data message_data, addrinfo &next_node) {
     char buffer[MAX_MSG_SIZE];
 
     if(pack_message(buffer, &message_data) < 0) {
@@ -32,17 +16,15 @@ void send_message(int udp_socket, msg_data message_data, char *next_host, const 
         exit(EXIT_FAILURE);
     }
 
-    struct addrinfo *next_info = get_next_node_info(next_host, next_port);
-
     ssize_t bytes_sent = sendto(udp_socket, buffer, sizeof(buffer), 0,
-                                next_info->ai_addr, next_info->ai_addrlen);
+                                next_node->ai_addr, next_node->ai_addrlen);
 
-    freeaddrinfo(next_info);
+    freeaddrinfo(next_node);
 
     if (bytes_sent < 0) {
         perror_exit("sendto()");
     }
-
+ 
     if(bytes_sent != MAX_MSG_SIZE) {
         fprintf(stderr, "Wrong size on message\n");
         exit(EXIT_FAILURE);
@@ -98,6 +80,21 @@ int main(int argc,char *argv[]){
 	}
 
     participant_info node_info;
+
+    struct addrinfo *next_node1;
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+
+
+    int error = getaddrinfo(argv[1], argv[2], &hints, &next_node1);
+    if (error != 0) {
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
+        exit(EXIT_FAILURE);
+    }
+
+    node_info->next_node = next_node1;
+
     msg_data in_msg;
     msg_data out_msg;
 
@@ -106,7 +103,7 @@ int main(int argc,char *argv[]){
         exit(EXIT_FAILURE);
     }
 
-    send_message(udp_socket, out_msg, argv[2], argv[3]);
+    send_message(udp_socket, out_msg, node_info->next_node);
 
     struct timespec start_time;
     struct timespec end_time;
@@ -135,7 +132,7 @@ int main(int argc,char *argv[]){
                     clock_gettime(CLOCK_MONOTONIC, &start_time);
                 }
             }
-            send_message(udp_socket, out_msg, argv[2], argv[3]);
+            send_message(udp_socket, out_msg, node_info->next_node);
         }
     }
     close(udp_socket);
